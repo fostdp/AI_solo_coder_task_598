@@ -1,0 +1,16 @@
+node_modules
+npm-debug.log
+.git
+.gitignore
+*.md
+*.db
+*.sqlite
+*.sqlite3
+data/
+tests/
+.vscode/
+.idea/
+*.log
+.env
+.env.*
+test_*.js

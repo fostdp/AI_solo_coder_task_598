@@ -1,0 +1,19 @@
+{
+  "name": "flow-battery-simulation",
+  "version": "1.0.0",
+  "description": "液流电池电解液交叉污染模拟全栈应用",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "better-sqlite3": "^12.10.0",
+    "cors": "^2.8.6",
+    "express": "^5.2.1"
+  }
+}

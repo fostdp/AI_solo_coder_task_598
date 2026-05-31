@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>液流电池电解液交叉污染模拟</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #00d4ff;
+            text-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 20px;
+        }
+
+        .canvas-container {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid rgba(0, 212, 255, 0.3);
+        }
+
+        #batteryCanvas {
+            width: 100%;
+            height: 500px;
+            border-radius: 10px;
+            background: #0a0a15;
+        }
+
+        .profile-section {
+            margin-top: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 15px;
+        }
+
+        .profile-section h3 {
+            color: #00d4ff;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+
+        #profileCanvas {
+            width: 100%;
+            height: 120px;
+            border-radius: 8px;
+            background: linear-gradient(90deg, #1a1a3e 0%, #2a1a3e 50%, #1a1a3e 100%);
+        }
+
+        .control-panel {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid rgba(0, 212, 255, 0.3);
+        }
+
+        .control-group {
+            margin-bottom: 25px;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 10px;
+            color: #00d4ff;
+            font-weight: 600;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        input[type="range"] {
+            flex: 1;
+            height: 8px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #00d4ff;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.8);
+        }
+
+        .value-display {
+            min-width: 80px;
+            text-align: right;
+            font-family: 'Courier New', monospace;
+            background: rgba(0, 212, 255, 0.2);
+            padding: 5px 10px;
+            border-radius: 5px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-start {
+            background: linear-gradient(135deg, #00d4ff, #0099cc);
+            color: #fff;
+        }
+
+        .btn-start:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0, 212, 255, 0.4);
+        }
+
+        .btn-stop {
+            background: linear-gradient(135deg, #ff6b6b, #cc5555);
+            color: #fff;
+        }
+
+        .btn-stop:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(255, 107, 107, 0.4);
+        }
+
+        .btn-reset {
+            background: linear-gradient(135deg, #ffd93d, #e6c235);
+            color: #333;
+        }
+
+        .btn-reset:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(255, 217, 61, 0.4);
+        }
+
+        .status-display {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .status-item:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+
+        .status-label {
+            color: #aaa;
+        }
+
+        .status-value {
+            font-weight: 600;
+            color: #00d4ff;
+        }
+
+        .status-value.warning {
+            color: #ffd93d;
+        }
+
+        .status-value.danger {
+            color: #ff6b6b;
+        }
+
+        .alert-panel {
+            background: rgba(255, 0, 0, 0.1);
+            border: 1px solid rgba(255, 107, 107, 0.5);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .alert-panel.active {
+            display: block;
+            animation: alertPulse 2s infinite;
+        }
+
+        @keyframes alertPulse {
+            0%, 100% { box-shadow: 0 0 10px rgba(255, 107, 107, 0.3); }
+            50% { box-shadow: 0 0 25px rgba(255, 107, 107, 0.6); }
+        }
+
+        .alert-panel h4 {
+            color: #ff6b6b;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .alert-item {
+            padding: 8px 12px;
+            background: rgba(255, 107, 107, 0.1);
+            border-radius: 6px;
+            margin-bottom: 8px;
+            font-size: 12px;
+        }
+
+        .alert-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .alert-item.warning {
+            background: rgba(255, 217, 61, 0.1);
+            border-left: 3px solid #ffd93d;
+        }
+
+        .alert-item.danger {
+            background: rgba(255, 107, 107, 0.2);
+            border-left: 3px solid #ff6b6b;
+        }
+
+        .recovery-section {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .recovery-section h3 {
+            color: #00d4ff;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+
+        .recovery-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .recovery-btn {
+            padding: 10px;
+            font-size: 12px;
+            background: linear-gradient(135deg, #6bff6b, #3d993d);
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .recovery-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(107, 255, 107, 0.4);
+        }
+
+        .recovery-btn.secondary {
+            background: linear-gradient(135deg, #6b9fff, #3d66cc);
+        }
+
+        .history-panel {
+            margin-top: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid rgba(0, 212, 255, 0.3);
+        }
+
+        .history-panel h3 {
+            color: #00d4ff;
+            margin-bottom: 15px;
+        }
+
+        .history-list {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .history-item:hover {
+            background: rgba(0, 212, 255, 0.2);
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 15px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+        }
+
+        .toggle-btn {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            font-size: 12px;
+            padding: 8px;
+            margin-bottom: 10px;
+        }
+
+        .toggle-btn:hover {
+            background: rgba(0, 212, 255, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔋 液流电池电解液交叉污染模拟</h1>
+        
+        <div class="main-content">
+            <div class="canvas-container">
+                <canvas id="batteryCanvas"></canvas>
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #8b5cf6;"></div>
+                        <span>V²⁺ 钒离子</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #3b82f6;"></div>
+                        <span>V³⁺ 钒离子</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #10b981;"></div>
+                        <span>V⁴⁺/VO²⁺ 氧钒离子</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #f59e0b;"></div>
+                        <span>V⁵⁺/VO₂⁺ 二氧钒离子</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: linear-gradient(90deg, #ff6b6b, #4ecdc4);"></div>
+                        <span>离子交换膜</span>
+                    </div>
+                </div>
+
+                <div class="profile-section">
+                    <h3>📊 膜内浓度剖面 (负极 → 正极)</h3>
+                    <canvas id="profileCanvas"></canvas>
+                </div>
+            </div>
+
+            <div class="control-panel">
+                <div class="btn-group">
+                    <button class="btn-start" id="startBtn">▶ 开始模拟</button>
+                    <button class="btn-stop" id="stopBtn">⏹ 停止</button>
+                    <button class="btn-reset" id="resetBtn">↺ 重置</button>
+                </div>
+
+                <div class="control-group">
+                    <label>⚡ 电流密度 (mA/cm²)</label>
+                    <div class="slider-container">
+                        <input type="range" id="currentDensity" min="10" max="200" value="50" step="5">
+                        <span class="value-display" id="currentValue">50</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>🌊 压差 (kPa)</label>
+                    <div class="slider-container">
+                        <input type="range" id="pressureDiff" min="0" max="50" value="10" step="1">
+                        <span class="value-display" id="pressureValue">10</span>
+                    </div>
+                </div>
+
+                <div class="status-display">
+                    <div class="status-item">
+                        <span class="status-label">模拟状态</span>
+                        <span class="status-value" id="simStatus">已停止</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">运行时间</span>
+                        <span class="status-value" id="runTime">0.0 s</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">交叉污染率</span>
+                        <span class="status-value" id="crossContam">0.00 %</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">容量衰减</span>
+                        <span class="status-value" id="capacityFade">0.00 %</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">能量效率</span>
+                        <span class="status-value" id="energyEff">100.0 %</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">浓差极化因子</span>
+                        <span class="status-value" id="concPolar">1.00x</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">边界层相对厚度</span>
+                        <span class="status-value" id="boundaryLayer">1.00</span>
+                    </div>
+                </div>
+
+                <div class="alert-panel" id="alertPanel">
+                    <h4>⚠️ 交叉污染预警</h4>
+                    <div id="alertItems"></div>
+                </div>
+
+                <div class="recovery-section">
+                    <h3>🔧 容量恢复策略</h3>
+                    <div class="recovery-buttons">
+                        <button class="recovery-btn" id="rebalanceBtn" title="电解液重新平衡">⚖️ 电解液重平衡</button>
+                        <button class="recovery-btn secondary" id="electrolysisBtn" title="电解再氧化">⚡ 电解再生</button>
+                        <button class="recovery-btn secondary" id="replaceBtn" title="更换电解液">🔄 更换电解液</button>
+                        <button class="recovery-btn" id="flushBtn" title="膜冲洗">🚿 膜冲洗</button>
+                    </div>
+                </div>
+
+                <button class="toggle-btn" id="toggleHistory">📊 显示历史记录</button>
+                <div class="history-panel" id="historyPanel" style="display: none;">
+                    <h3>历史模拟记录</h3>
+                    <div class="history-list" id="historyList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="simulation.js"></script>
+</body>
+</html>
